@@ -18,7 +18,7 @@ import shutil
 
 
 #image list
-path='LC3D/img/images/'
+path='LC3D/img/'
 images=[i for i in os.listdir(path) if i.endswith("jpg")]
 try:
     os.mkdir(path+"MDE")
@@ -65,7 +65,7 @@ for i in images:
                        "s_h":s_h,
                        "fx":fx,
                        "fy":fy}]
-    if i in list(img_mde["photo"]):
+    if i in list(img_mde["filename"]):
         #copy to MDE folder
         shutil.move(path+i,path+"MDE/"+i)
 
