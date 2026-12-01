@@ -12,16 +12,23 @@ import shutil
 #|
 #|_______metadata.csv: metadata files of all images to be infered
 #   |
-#   |_____________MDE: images for MDE inference
+#   |_____________MDE: images for MDE inference (images)
 #   |
-#   |_____________MDE_INFER: infered depthmaps
+#   |_____________MDE_INFER: infered depthmaps (numpy)
 #   |
-#   |_______METASHAPE: images for photogrammetry
+#   |_______METASHAPE: images for photogrammetry (images)
+#   |
+#   |_______METASHAPE-REPROJECT: images for photogrammetric reprojection (numpy)
 
 
 #image list
 path='LC3D/img/'
 images=[i for i in os.listdir(path) if i.endswith("jpg")]
+try:
+    os.mkdir(path+"METASHAPE-REPROJECT")
+except:
+    print("folder METASHAPE-REPROJECT exists")
+
 try:
     os.mkdir(path+"MDE_INFER")
 except:
