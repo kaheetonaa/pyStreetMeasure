@@ -87,7 +87,7 @@ for _x in np.arange(img_pos[0]-200,img_pos[0]+200,args.sample_size):
                 uv=K_intr@(inv_z@(Rot@(_pos-trans)))
                 print(uv)
                 uv[:2]=uv[:2]/uv[2]
-                uv=np.r_[uv.T,dataset_ortho[:,_row,_col].T]
+                uv=np.r_[uv.T,dataset_ortho[:,_row,_col].T/256] #normalizing color
                 uv=uv.reshape(1,7)#x,y,z,r,g,b
                 depth_reference=np.append(depth_reference,uv,axis=0)
 
@@ -97,18 +97,20 @@ depth_reference=depth_reference[depth_reference[:,0]>0]
 depth_reference=depth_reference[depth_reference[:,0]<img_w]
 depth_reference=depth_reference[depth_reference[:,1]>0]
 depth_reference=depth_reference[depth_reference[:,1]<img_h]
-print(depth_reference.min(),depth_reference.max())
 
 
-fig, ax = plt.subplots()
-scatter=ax.scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,2],cmap="Greys")
-ax.invert_yaxis()
+fig, ax = plt.subplots(2)
+depth=ax[0].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,2],cmap="Greys")
+cbar = fig.colorbar(depth)
+rgb=ax[1].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,3:])
 
 
-cbar = fig.colorbar(scatter)
-
-plt.show()
+ax[0].invert_yaxis()
+ax[1].invert_yaxis()
+ax[0].axis("scaled")
+ax[1].axis("scaled")
+plt.savefig(args.output+"-preview.jpg")
 
 #----------------------------------------------------
 #step 4: export to npy
-np.save(args.output,depth_reference)
+np.save(args.output+".npy",depth_reference)

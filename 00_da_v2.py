@@ -41,12 +41,16 @@ mde_list=pd.DataFrame(pd.read_csv(args.path+"/"+args.mde_list_name))
 #TODO progress bar
 for i in mde_list["filename"]:
 	raw_img = cv2.imread(args.path+"/MDE/"+i)
-	print(raw_img)
 	_scale=args.resize
 	_h,_w=int(raw_img.shape[0]*_scale),int(raw_img.shape[1]*_scale)
 	raw_img=cv2.resize(raw_img,(_w,_h),interpolation=cv2.INTER_LINEAR)
 	#----------------------------------------------------------------
 	# HxW raw depth map in numpy
 	depth = model.infer_image(raw_img) 
+	#depth=1/depth
 	depth = (depth-depth.min())/(depth.max()-depth.min()) 
+	fig,ax=plt.subplots()
+	depth_plot=ax.imshow(depth,cmap="Greys")
+	cbar = fig.colorbar(depth_plot)
+	plt.savefig(args.path+"/MDE_INFER/"+i+"-preview.jpg")
 	np.save(args.path+"/MDE_INFER/"+i,depth)
