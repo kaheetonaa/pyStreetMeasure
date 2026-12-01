@@ -8,9 +8,9 @@ import shutil
 #----- Data structure
 #/path/
 #|
-#|______split-MDE.csv: metadata files of all images
+#|______split-MDE.csv: list of images to be infered
 #|
-#|_______metadata.csv: metadata files of all images
+#|_______metadata.csv: metadata files of all images to be infered
 #   |
 #   |_____________MDE: images for MDE inference
 #   |
@@ -55,13 +55,15 @@ for i in images:
     s_h=24
     fx=f*w/35.9
     fy=f*h/24
-    metadata_export+=[{"filename":i,
+    
+    if i in list(img_mde["filename"]):
+         metadata_export+=[{"filename":i,
                        "lat":lat,
                        "std_lat":std_lat,
                        "lng":lng,
                        "std_lng":std_lng,
-                       "h":_h,
-                       "std_h":std_h,
+                       "_alt":_h,
+                       "std_alt":std_h,
                        "yaw":yaw,
                        "roll":roll,
                        "pitch":pitch,
@@ -71,13 +73,11 @@ for i in images:
                        "s_w":s_w,
                        "s_h":s_h,
                        "fx":fx,
-                       "fy":fy}]
-    if i in list(img_mde["filename"]):
-        #copy to MDE folder
-        shutil.move(path+i,path+"MDE/"+i)
-
+                       "fy":fy}]       
+         #copy to MDE folder
+         shutil.move(path+i,path+"MDE/"+i)
     else:
-        #copy to photogrammetry folder
-        shutil.move(path+i,path+"METASHAPE/"+i)
+         #copy to photogrammetry folder
+         shutil.move(path+i,path+"METASHAPE/"+i)
 metadata_export=pd.DataFrame(metadata_export)
 metadata_export.to_csv(path+"metadata.csv")

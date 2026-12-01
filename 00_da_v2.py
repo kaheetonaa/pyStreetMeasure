@@ -37,8 +37,8 @@ model.load_state_dict(torch.load(args.model, map_location='cpu'))
 model = model.to(DEVICE).eval()
 
 #---load image---------------------------------------------------
-mde_list=pd.DataFrame(pd.read_csv(args.path+args.mde_list_name))
-
+mde_list=pd.DataFrame(pd.read_csv(args.path+"/"+args.mde_list_name))
+#TODO progress bar
 for i in mde_list["filename"]:
 	raw_img = cv2.imread(args.path+"/MDE/"+i)
 	print(raw_img)
@@ -48,4 +48,5 @@ for i in mde_list["filename"]:
 	#----------------------------------------------------------------
 	# HxW raw depth map in numpy
 	depth = model.infer_image(raw_img) 
+	depth = (depth-depth.min())/(depth.max()-depth.min()) 
 	np.save(args.path+"/MDE_INFER/"+i,depth)

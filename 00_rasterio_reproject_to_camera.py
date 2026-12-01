@@ -18,6 +18,7 @@ parser=argparse.ArgumentParser(
                     description='this piece of code would reproject ellipsoidal DEM data to known camera position. The inputs are image and raster DEM with camera position and rotation. The output is a single npy file. Developed for UAV cases',
                     add_help=True)
 parser.add_argument("--dem",help="ellipsodal dem file path",type=str,default=0,required=True)
+parser.add_argument("--ortho",help="ellipsodal orthophoto file path",type=str,default=0,required=True)
 parser.add_argument("--lat",help="Latitude of camera pose",type=float,default=0,required=True)
 parser.add_argument("--lon",help="Longitude of camera pose",type=float,default=0,required=True)
 parser.add_argument("--omega",help="Yaw angle of camera pose in degree",type=float,default=0,required=True)
@@ -28,7 +29,6 @@ parser.add_argument("--h",help="Image height in pixel",type=float,default=0,requ
 parser.add_argument("--fx",help="Focal length x",type=float,default=0,required=True)
 parser.add_argument("--fy",help="Focal length y",type=float,default=0,required=True)
 parser.add_argument("--height_abs",help="Absolute height of camera pose",type=float,default=-9999)
-parser.add_argument("--height_rel",help="Relative height of camera pose",type=float,default=-9999)
 parser.add_argument("--z_scale",help="inverse z scale by put -1",type=int,default=1)
 parser.add_argument("--y_scale",help="inverse y scale by put -1",type=int,default=1)
 parser.add_argument("--sample_size",help="sample_size",type=int,default=10)
@@ -49,9 +49,9 @@ img_h=args.h
 img_fx=args.fx
 img_fy=args.fy
 img_alt=args.height_abs
-img_rel_alt=args.height_rel
 dataset = rasterio.open(args.dem)
 dataset_height=dataset.read(1)
+dataset_ortho = rasterio.open(args.ortho).read()
 
 def convert_projection(_coord_in,_epsg_in:str,_epsg_out:str):
     #_coord_in: (latitude,longitude)
@@ -77,24 +77,26 @@ K_intr = np.array([[img_fx,0,img_w/2],
 #----------------------------------------------------
 #step 3: calculate depth
 #filter pixel in +-125m with 10m step
-depth_reference=np.array([[-9999,-9999,-9999]])
-for _x in np.arange(img_pos[0]-100,img_pos[0]+100,args.sample_size):
-    for _y in np.arange(img_pos[1]-100,img_pos[1]+100,args.sample_size):
+depth_reference=np.array([[-9999 for i in range(7)]])
+for _x in np.arange(img_pos[0]-200,img_pos[0]+200,args.sample_size):
+    for _y in np.arange(img_pos[1]-200,img_pos[1]+200,args.sample_size):
         _row,_col=dataset.index(_x,_y)
         if (dataset_height[_row,_col]>0):
             if (dataset_height[_row,_col]<3000):
                 _pos=np.array([_x,_y,dataset_height[_row,_col]])
                 uv=K_intr@(inv_z@(Rot@(_pos-trans)))
+                print(uv)
                 uv[:2]=uv[:2]/uv[2]
-                uv=uv.reshape(1,3)
+                uv=np.r_[uv.T,dataset_ortho[:,_row,_col].T]
+                uv=uv.reshape(1,7)#x,y,z,r,g,b
                 depth_reference=np.append(depth_reference,uv,axis=0)
 
+print(depth_reference)
 depth_reference=depth_reference[1:]
 depth_reference=depth_reference[depth_reference[:,0]>0]
 depth_reference=depth_reference[depth_reference[:,0]<img_w]
 depth_reference=depth_reference[depth_reference[:,1]>0]
 depth_reference=depth_reference[depth_reference[:,1]<img_h]
-
 print(depth_reference.min(),depth_reference.max())
 
 
