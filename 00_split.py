@@ -14,12 +14,18 @@ import shutil
 #   |
 #   |_____________MDE: images for MDE inference
 #   |
+#   |_____________MDE_INFER: infered depthmaps
+#   |
 #   |_______METASHAPE: images for photogrammetry
 
 
 #image list
 path='LC3D/img/'
 images=[i for i in os.listdir(path) if i.endswith("jpg")]
+try:
+    os.mkdir(path+"MDE_INFER")
+except:
+    print("folder MDE_INFER exists")
 try:
     os.mkdir(path+"MDE")
 except:
@@ -49,7 +55,8 @@ for i in images:
     s_h=24
     fx=f*w/35.9
     fy=f*h/24
-    metadata_export+=[{"lat":lat,
+    metadata_export+=[{"filename":i,
+                       "lat":lat,
                        "std_lat":std_lat,
                        "lng":lng,
                        "std_lng":std_lng,
