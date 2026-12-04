@@ -5,6 +5,7 @@ from DA2.depth_anything_v2.dpt import DepthAnythingV2
 import matplotlib.pyplot as plt
 import numpy as np
 import argparse
+from tqdm import tqdm
 
 #---parameters---------------------------------------------------
 parser = argparse.ArgumentParser(prog="DepthAnythinV2 inference",description ='Running DepthAnythingV2 model on photo, output as npy data. In the working-path there should have MDE folder containing images and a csv image list to be infered and MDE_INFER output',add_help=True)
@@ -38,8 +39,9 @@ model = model.to(DEVICE).eval()
 
 #---load image---------------------------------------------------
 mde_list=pd.DataFrame(pd.read_csv(args.path+"/"+args.mde_list_name))
-#TODO progress bar
-for i in mde_list["filename"]:
+
+for i in tqdm(range(len(mde_list["filename"]))):
+	i=mde_list["filename"][i]
 	raw_img = cv2.imread(args.path+"/MDE/"+i)
 	_scale=args.resize
 	_h,_w=int(raw_img.shape[0]*_scale),int(raw_img.shape[1]*_scale)
@@ -54,4 +56,4 @@ for i in mde_list["filename"]:
 	cbar = fig.colorbar(depth_plot)
 	plt.savefig(args.path+"/MDE_INFER/"+encoder+i+"-preview.jpg")
 
-	np.save(args.path+"/MDE_INFER/"+i,depth)
+	np.save(args.path+"/MDE_INFER/"+encoder+i,depth)
