@@ -59,8 +59,8 @@ print(np.any(np.isnan(_true)))
 print(np.all(np.isfinite(_true)))
 print(np.any(np.isnan(_pred)))
 print(np.all(np.isfinite(_pred)))
-#plt.scatter(_pred,_true)
-#plt.show()
+plt.scatter(_pred,_true)
+plt.show()
 
 #--------------------------------------------------------------
 #---train and predict scale------------------------------------

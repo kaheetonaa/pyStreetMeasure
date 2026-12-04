@@ -47,10 +47,11 @@ for i in mde_list["filename"]:
 	#----------------------------------------------------------------
 	# HxW raw depth map in numpy
 	depth = model.infer_image(raw_img) 
-	#depth=1/depth
+	depth = 1/depth
 	depth = (depth-depth.min())/(depth.max()-depth.min()) 
 	fig,ax=plt.subplots()
 	depth_plot=ax.imshow(depth,cmap="Greys")
 	cbar = fig.colorbar(depth_plot)
-	plt.savefig(args.path+"/MDE_INFER/"+i+"-preview.jpg")
+	plt.savefig(args.path+"/MDE_INFER/"+encoder+i+"-preview.jpg")
+
 	np.save(args.path+"/MDE_INFER/"+i,depth)

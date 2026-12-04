@@ -8,7 +8,7 @@ metadata=pd.DataFrame(pd.read_csv("LC3D/img/metadata.csv"))
 #-----RUN MDE-----------------------------------------------
 
 path="LC3D/"
-subprocess.run(["python","00_da_v2.py","--path","LC3D/img","--mde_list_name","split-MDE.csv","--device","cpu","--model","LC3D/img/depth_anything_v2_vits.pth","--encoder","vits","--resize","0.1"])
+subprocess.run(["python","00_da_v2.py","--path","LC3D/img","--mde_list_name","split-MDE.csv","--device","cpu","--model","LC3D/img/depth_anything_v2_vitl.pth","--encoder","vitl","--resize","0.1"])
 
 quit()
 
