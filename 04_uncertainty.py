@@ -19,7 +19,7 @@ def euler_to_rotation(omega, phi, kappa):
 	Rx=np.array([[1,0,0],[0,umath.cos(omega),-umath.sin(omega)],[0,umath.sin(omega),umath.cos(omega)]])
 	Ry=np.array([[umath.cos(phi),0,umath.sin(phi)],[0,1,0],[-umath.sin(phi),0,umath.cos(phi)]])
 	Rz=np.array([[umath.cos(kappa),-umath.sin(kappa),0],[umath.sin(kappa),umath.cos(kappa),0],[0,0,1]])
-	return unumpy.matrix(Rz@Ry@Rx)
+	return Rz@Ry@Rx
 	
 omega,phi,kappa=[0,180,0]
 
@@ -45,11 +45,37 @@ kappa=umath.radians(ufloat(kappa,sigma_angle))
 # Define T R P
 T= unumpy.umatrix([10,10,10],[sigma_x,sigma_y,sigma_z]).T#3x1
 P= unumpy.umatrix([50,30,-1000],[0.4,0.4,0.4]).T#3x1
-R=euler_to_rotation(omega,phi,kappa)
-
+R=unumpy.matrix(euler_to_rotation(omega,phi,kappa))
 K=unumpy.umatrix([[photo_fx,0,photo_width/2],[0,photo_fy,photo_height],[0,0,1]],[[0,0,0],[0,0,0],[0,0,0]])
 
 P_photo=R@(P-T)
 P_photo=P_photo/P_photo[2,0]
 P_photo=K@P_photo
-print(unumpy.std_devs(P_photo))
+print(unumpy.nominal_values(R))
+#print(unumpy.std_devs(P_photo))
+
+#-----Covariance matrix--------------------------------
+import numdifftools
+from sympy import sin, cos, Matrix
+from sympy.abc import o,p,k,P,T
+#-----Step-0-define function---------------------------
+def euler_to_rotation(omega, phi, kappa):
+	#XYZ order
+	#https://en.wikipedia.org/wiki/Rotation_matrix
+	Rx=np.array([[1,0,0],[0,cos(omega),-sin(omega)],[0,sin(omega),cos(omega)]])
+	Ry=np.array([[cos(phi),0,sin(phi)],[0,1,0],[-sin(phi),0,cos(phi)]])
+	Rz=np.array([[cos(kappa),-sin(kappa),0],[sin(kappa),cos(kappa),0],[0,0,1]])
+	return Matrix(Rz@Ry@Rx)
+	
+#-----Step-1-"P-T"-------------------------------------
+def std_to_diagonal(input):
+	return np.diagflat(np.power(unumpy.std_devs(input),2))
+R_euler=unumpy.matrix([omega,phi,kappa])
+Q_P=std_to_diagonal(P)
+Q_T=std_to_diagonal(T)
+Q_R_euler=std_to_diagonal(R_euler)
+#jacobian matrix
+J_R_euler=euler_to_rotation(o,p,k).reshape(9, 1).jacobian(Matrix([o,p,k]))
+J_P_T=Matrix([P-T]).jacobian(Matrix([P,T]))
+
+print(J_P_T.shape)
