@@ -57,15 +57,17 @@ print(unumpy.nominal_values(R))
 #-----Covariance matrix--------------------------------
 import numdifftools
 from sympy import sin, cos, Matrix
-from sympy.abc import o,p,k,P,T
+from sympy.abc import o,p,k,x,y,z,a,b,c
 #-----Step-0-define function---------------------------
-def euler_to_rotation(omega, phi, kappa):
+def world_to_cam(omega, phi, kappa,x_p,y_p,z_p,x_c,y_c,z_c,K):
 	#XYZ order
 	#https://en.wikipedia.org/wiki/Rotation_matrix
+	P=np.array([x_p,y_p,z_p])
+	T=np.array([x_c,y_c,z_c])
 	Rx=np.array([[1,0,0],[0,cos(omega),-sin(omega)],[0,sin(omega),cos(omega)]])
 	Ry=np.array([[cos(phi),0,sin(phi)],[0,1,0],[-sin(phi),0,cos(phi)]])
 	Rz=np.array([[cos(kappa),-sin(kappa),0],[sin(kappa),cos(kappa),0],[0,0,1]])
-	return Matrix(Rz@Ry@Rx)
+	return Matrix(K@Rz@Ry@Rx@(P-T))
 	
 #-----Step-1-"P-T"-------------------------------------
 def std_to_diagonal(input):
@@ -75,7 +77,7 @@ Q_P=std_to_diagonal(P)
 Q_T=std_to_diagonal(T)
 Q_R_euler=std_to_diagonal(R_euler)
 #jacobian matrix
-J_R_euler=euler_to_rotation(o,p,k).reshape(9, 1).jacobian(Matrix([o,p,k]))
-J_P_T=Matrix([P-T]).jacobian(Matrix([P,T]))
-
-print(J_P_T.shape)
+J_w2c=world_to_cam(o,p,k,x,y,z,a,b,c,unumpy.nominal_values(K)).jacobian(Matrix([o,p,k,x,y,z,a,b,c]))
+print(J_w2c)
+print(J_w2c.shape)
+#TODO diagonal covariance --> propagation J@cov@J.T
