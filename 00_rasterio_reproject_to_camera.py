@@ -2,6 +2,7 @@
 #extrinsic=[R|t] 4x3 matrix
 #cam_coord in ecef-->enu raster local
 #raster=wxh
+from tqdm import tqdm
 from uncertainties import unumpy,ufloat,umath
 import rasterio
 import matplotlib.pyplot as plt
@@ -86,15 +87,14 @@ print("COV",COV_sym)
 #step 3: calculate depth
 #filter pixel in +-125m with 10m step
 depth_reference=np.array([[-9999 for i in range(16)]])
-for _x in np.arange(T[0,0].nominal_value-125,T[0,0].nominal_value+125,args.sample_size):
-    for _y in np.arange(T[1,0].nominal_value-125,T[1,0].nominal_value+125,args.sample_size):
+for _x in tqdm(np.arange(T[0,0].nominal_value-125,T[0,0].nominal_value+125,args.sample_size)):
+    for _y in tqdm(np.arange(T[1,0].nominal_value-125,T[1,0].nominal_value+125,args.sample_size)):
         _row,_col=dataset.index(_x,_y)
         if (dataset_height[_row,_col]>0):
             if (dataset_height[_row,_col]<3000):
                 P=unumpy.umatrix([_x,_y,dataset_height[_row,_col]],sigma_p).T
                 Q=substitute_variable(Q_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
                 MU=substitute_variable(MU_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
-                print(MU)
                 COV=substitute_variable(COV_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
                 uv=np.r_[MU.reshape(-1),dataset_ortho[:,_row,_col].T/256,COV.reshape(-1)].reshape(1,-1)#x,y,z,r,g,b,cov_00,cov_01,cov_02,cov_10,cov_11,cov_12,cov_20,cov_21,cov_22
                 depth_reference=np.append(depth_reference,uv,axis=0)
@@ -108,12 +108,16 @@ depth_reference=depth_reference[depth_reference[:,1]<img_h]
 #----------------------------------------------------
 #step 4: export
 np.save(args.output+".npy",depth_reference)
-fig, ax = plt.subplots(2)
+fig, ax = plt.subplots(3,figsize=(8.27, 11.69))
 depth=ax[0].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,2],cmap="Greys")
 cbar = fig.colorbar(depth)
 rgb=ax[1].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,3:6])
-ax[0].invert_yaxis()
-ax[1].invert_yaxis()
-ax[0].axis("scaled")
-ax[1].axis("scaled")
-plt.savefig(args.output+"-preview.jpg")
+error=ax[2].scatter(depth_reference[:,0],depth_reference[:,1],c="white")
+for _i in tqdm(range(depth_reference.shape[0])):
+	_cov=depth_reference[_i,[7,8,10,11]].reshape(2,2)
+	_mean=depth_reference[_i,:2]
+	cov_ellipse(_cov, _mean, ax[2], n_std=10,alpha=0.5, facecolor="red",label="20σ")
+for _j in range(3):
+	ax[_j].invert_yaxis()
+	ax[_j].axis("scaled")
+plt.savefig(args.output+"-preview.pdf")

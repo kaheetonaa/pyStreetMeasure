@@ -67,13 +67,21 @@ def world_to_cam_propagation(o,p,k,x,y,z,a,b,c,K,Q):
 	return MU,COV
 
 def substitute_variable(_var,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T):
-	return np.array(Matrix(_var).subs([(o,omega.nominal_value),(p,phi.nominal_value),(k,kappa.nominal_value),
-			(l,omega.std_dev),(m,phi.std_dev),(n,kappa.std_dev),
-			(x,unumpy.nominal_values(P)[0,0]),(y,unumpy.nominal_values(P)[1,0]),(z,unumpy.nominal_values(P)[2,0]),
-			(t,unumpy.std_devs(P)[0,0]),(u,unumpy.std_devs(P)[1,0]),(v,unumpy.std_devs(P)[2,0]),
-			(a,unumpy.nominal_values(T)[0,0]),(b,unumpy.nominal_values(T)[1,0]),(c,unumpy.nominal_values(T)[2,0]),
-			(d,unumpy.std_devs(T)[0,0]),(e,unumpy.std_devs(T)[1,0]),(f,unumpy.std_devs(T)[2,0]),
-]),dtype=float)
+	#return np.array(Matrix(_var).subs([(o,omega.nominal_value),(p,phi.nominal_value),(k,kappa.nominal_value),
+			#(l,omega.std_dev),(m,phi.std_dev),(n,kappa.std_dev),
+			#(x,unumpy.nominal_values(P)[0,0]),(y,unumpy.nominal_values(P)[1,0]),(z,unumpy.nominal_values(P)[2,0]),
+			#(t,unumpy.std_devs(P)[0,0]),(u,unumpy.std_devs(P)[1,0]),(v,unumpy.std_devs(P)[2,0]),
+			#(a,unumpy.nominal_values(T)[0,0]),(b,unumpy.nominal_values(T)[1,0]),(c,unumpy.nominal_values(T)[2,0]),
+			#(d,unumpy.std_devs(T)[0,0]),(e,unumpy.std_devs(T)[1,0]),(f,unumpy.std_devs(T)[2,0]),
+#]),dtype=float)
+	return np.array(Matrix(_var).xreplace({o:omega.nominal_value,p:phi.nominal_value,k:kappa.nominal_value,
+			l:omega.std_dev,m:phi.std_dev,n:kappa.std_dev,
+			x:unumpy.nominal_values(P)[0,0],y:unumpy.nominal_values(P)[1,0],z:unumpy.nominal_values(P)[2,0],
+			t:unumpy.std_devs(P)[0,0],u:unumpy.std_devs(P)[1,0],v:unumpy.std_devs(P)[2,0],
+			a:unumpy.nominal_values(T)[0,0],b:unumpy.nominal_values(T)[1,0],c:unumpy.nominal_values(T)[2,0],
+			d:unumpy.std_devs(T)[0,0],e:unumpy.std_devs(T)[1,0],f:unumpy.std_devs(T)[2,0],
+}),dtype=float)
+
 
 
 
@@ -95,7 +103,7 @@ def cov_ellipse(cov, mean, ax, n_std=None, conf=None, **kwargs):
     angle = np.degrees(np.arctan2(vecs[1, 0], vecs[0, 0]))
 
     ell = Ellipse(xy=mean, width=width, height=height, angle=angle,
-                  fill=False, **kwargs)
+                  fill=True,edgecolor="None", **kwargs)
     ax.add_patch(ell)
     return ell
 

@@ -44,7 +44,7 @@ def reproject_photogrammetry():
 				"--sig_omega",str(metadata["std_ang"][_id]),
 				"--sig_phi",str(metadata["std_ang"][_id]),
 				"--sig_kappa",str(metadata["std_ang"][_id]),
-				"--sample_size",str(10),
+				"--sample_size",str(5),
 				"--output",path+"img/METASHAPE-REPROJECT/"+metadata["filename"][_id]])
 reproject_photogrammetry()
 #TODO count time, progress bar
