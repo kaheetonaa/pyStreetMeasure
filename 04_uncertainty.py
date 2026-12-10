@@ -21,7 +21,7 @@ def euler_to_rotation(omega, phi, kappa):
 	Rz=np.array([[umath.cos(kappa),-umath.sin(kappa),0],[umath.sin(kappa),umath.cos(kappa),0],[0,0,1]])
 	return Rz@Ry@Rx
 	
-omega,phi,kappa=[0,180,0]
+omega,phi,kappa=[1,180,0]
 
 lat=45.963455361111116#in degrees
 lon=7.917383638888889
@@ -43,21 +43,22 @@ kappa=umath.radians(ufloat(kappa,sigma_angle))
 
 
 # Define T R P
-T= unumpy.umatrix([10,10,10],[sigma_x,sigma_y,sigma_z]).T#3x1
-P= unumpy.umatrix([50,30,-1000],[0.4,0.4,0.4]).T#3x1
+T= unumpy.umatrix([10,10,1000],[sigma_x,sigma_y,sigma_z]).T#3x1
+P= unumpy.umatrix([10,10,0],[0.4,0.4,0.4]).T#3x1
 R=unumpy.matrix(euler_to_rotation(omega,phi,kappa))
-K=unumpy.umatrix([[photo_fx,0,photo_width/2],[0,photo_fy,photo_height],[0,0,1]],[[0,0,0],[0,0,0],[0,0,0]])
+K=unumpy.umatrix([[photo_fx,0,photo_width/2],[0,photo_fy,photo_height/2],[0,0,1]],[[0,0,0],[0,0,0],[0,0,0]])
 
 P_photo=R@(P-T)
 P_photo=P_photo/P_photo[2,0]
 P_photo=K@P_photo
 print(unumpy.nominal_values(R))
-#print(unumpy.std_devs(P_photo))
+print(np.power(unumpy.std_devs(P_photo),2))
 
 #-----Covariance matrix--------------------------------
 import numdifftools
 from sympy import sin, cos, Matrix
 from sympy.abc import o,p,k,x,y,z,a,b,c
+
 #-----Step-0-define function---------------------------
 def world_to_cam(omega, phi, kappa,x_p,y_p,z_p,x_c,y_c,z_c,K):
 	#XYZ order
@@ -67,17 +68,26 @@ def world_to_cam(omega, phi, kappa,x_p,y_p,z_p,x_c,y_c,z_c,K):
 	Rx=np.array([[1,0,0],[0,cos(omega),-sin(omega)],[0,sin(omega),cos(omega)]])
 	Ry=np.array([[cos(phi),0,sin(phi)],[0,1,0],[-sin(phi),0,cos(phi)]])
 	Rz=np.array([[cos(kappa),-sin(kappa),0],[sin(kappa),cos(kappa),0],[0,0,1]])
-	return Matrix(K@Rz@Ry@Rx@(P-T))
-	
+	P_c= Matrix(K@Rz@Ry@Rx@(P-T))
+	P_c[:,:2]=P_c[:,:2]/P_c[2]
+	return P_c
 #-----Step-1-"P-T"-------------------------------------
+# Q order omega,phi,kappa,Point(x,y,z), Camera(x,y,z)
 def std_to_diagonal(input):
-	return np.diagflat(np.power(unumpy.std_devs(input),2))
-R_euler=unumpy.matrix([omega,phi,kappa])
-Q_P=std_to_diagonal(P)
-Q_T=std_to_diagonal(T)
-Q_R_euler=std_to_diagonal(R_euler)
+	return np.diagflat(input)
+R_euler=unumpy.matrix([[omega],[phi],[kappa]])
+Q=np.r_[unumpy.std_devs(R_euler),unumpy.std_devs(P),unumpy.std_devs(T)]
+Q=np.diagflat(np.power(Q,2))
+
+print(Q.shape)
 #jacobian matrix
-J_w2c=world_to_cam(o,p,k,x,y,z,a,b,c,unumpy.nominal_values(K)).jacobian(Matrix([o,p,k,x,y,z,a,b,c]))
-print(J_w2c)
-print(J_w2c.shape)
+J_w2c=world_to_cam(o,p,k,x,y,z,a,b,c,unumpy.nominal_values(K))
+print(J_w2c.subs([(o,omega.nominal_value),(p,phi.nominal_value),(k,kappa.nominal_value),
+		(x,unumpy.nominal_values(P)[0,0]),(y,unumpy.nominal_values(P)[1,0]),(z,unumpy.nominal_values(P)[2,0]),
+		(a,unumpy.nominal_values(T)[0,0]),(b,unumpy.nominal_values(T)[1,0]),(c,unumpy.nominal_values(T)[2,0])]))
+J_w2c=J_w2c.jacobian(Matrix([o,p,k,x,y,z,a,b,c]))
+COV=J_w2c@Q@J_w2c.T
+print(COV.subs([(o,omega.nominal_value),(p,phi.nominal_value),(k,kappa.nominal_value),
+		(x,unumpy.nominal_values(P)[0,0]),(y,unumpy.nominal_values(P)[1,0]),(z,unumpy.nominal_values(P)[2,0]),
+		(a,unumpy.nominal_values(T)[0,0]),(b,unumpy.nominal_values(T)[1,0]),(c,unumpy.nominal_values(T)[2,0])]))
 #TODO diagonal covariance --> propagation J@cov@J.T
