@@ -8,8 +8,8 @@ from tqdm import tqdm
 from scipy.stats import pearsonr,kendalltau
 #------Step 1- import MDE and Photogrammetry reprojection-----
 path="LC3D/scenario02/"
-photogrammetry=np.load(path+"/METASHAPE-REPROJECT/DJI_20260730112216_0023.jpg.npy")
-mde=np.load(path+"/MDE_INFER/vitlDJI_20260730112216_0023.jpg.npy") #[5460,8192]
+photogrammetry=np.load(path+"/METASHAPE-REPROJECT/DJI_20260730112948_0079.jpg.npy")
+mde=np.load(path+"/MDE_INFER/vitlDJI_20260730112948_0079.jpg.npy") #[5460,8192]
 mde=cv2.resize(mde,(8192,5460),interpolation=cv2.INTER_CUBIC)
 SAMPLE_SIZE=30
 print(photogrammetry.shape)
