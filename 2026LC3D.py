@@ -46,4 +46,6 @@ def reproject_photogrammetry():
 				"--sig_kappa",str(metadata["std_ang"][_id]),
 				"--sample_size",str(5),
 				"--output",path+"/METASHAPE-REPROJECT/"+metadata["filename"][_id]])
-reproject_photogrammetry()
+#reproject_photogrammetry()
+
+#-----REPROJECT PHOTOGRAMMETRY-------------------------------
