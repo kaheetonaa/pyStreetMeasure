@@ -3,6 +3,7 @@
 #cam_coord in ecef-->enu raster local
 #raster=wxh
 from tqdm import tqdm
+from concurrent.futures import ThreadPoolExecutor,as_completed
 from uncertainties import unumpy,ufloat,umath
 import rasterio
 import matplotlib.pyplot as plt
@@ -12,6 +13,7 @@ import math
 import argparse
 from lib.photogrammetry_world_to_cam import *
 from sympy.abc import o,p,k,x,y,z,a,b,c,l,m,n,t,u,v,d,e,f
+import concurrent
 #---parse parameters--------------------------------
 
 parser=argparse.ArgumentParser(
@@ -80,25 +82,43 @@ Q_sym=covariance_matrix(l,m,n,t,u,v,d,e,f)
 MU_sym,COV_sym=world_to_cam_propagation(o,p,k,x,y,z,a,b,c,K_intr,Q_sym)
 
 print("Q",Q_sym)
-print("MU",MU_sym)
-print("COV",COV_sym)
+print("MU",MU_sym.shape)
+print("COV",COV_sym.shape)
 #----------------------------------------------------
 
 #step 3: calculate depth
 #filter pixel in +-125m with 10m step
 depth_reference=np.array([[-9999 for i in range(16)]])
-for _x in tqdm(np.arange(T[0,0].nominal_value-125,T[0,0].nominal_value+125,args.sample_size)):
-    for _y in tqdm(np.arange(T[1,0].nominal_value-125,T[1,0].nominal_value+125,args.sample_size)):
-        _row,_col=dataset.index(_x,_y)
-        if (dataset_height[_row,_col]>0):
-            if (dataset_height[_row,_col]<3000):
-                P=unumpy.umatrix([_x,_y,dataset_height[_row,_col]],sigma_p).T
-                Q=substitute_variable(Q_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
-                MU=substitute_variable(MU_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
-                COV=substitute_variable(COV_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
-                uv=np.r_[MU.reshape(-1),dataset_ortho[:,_row,_col].T/256,COV.reshape(-1)].reshape(1,-1)#x,y,z,r,g,b,cov_00,cov_01,cov_02,cov_10,cov_11,cov_12,cov_20,cov_21,cov_22
-                depth_reference=np.append(depth_reference,uv,axis=0)
-#TODO rewrite reproject
+def reproject_point(_x,_y):        
+	_row,_col=dataset.index(_x,_y)
+	if (dataset_height[_row,_col]>0):
+		if (dataset_height[_row,_col]<3000):
+			P=unumpy.umatrix([_x,_y,dataset_height[_row,_col]],sigma_p).T
+			Q=substitute_variable(Q_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
+			MU=substitute_variable(MU_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
+			COV=substitute_variable(COV_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
+			uv=np.r_[MU.reshape(-1),dataset_ortho[:,_row,_col].T/256,COV.reshape(-1)].reshape(1,-1)#x,y,z,r,g,b,cov_00,cov_01,cov_02,cov_10,cov_11,cov_12,cov_20,cov_21,cov_22
+			return uv
+
+_x_points=np.arange(T[0,0].nominal_value-125,T[0,0].nominal_value+125,args.sample_size).tolist()
+_y_points=np.arange(T[1,0].nominal_value-125,T[1,0].nominal_value+125,args.sample_size).tolist()
+pbar = tqdm(total=(len(_x_points)*len(_y_points)))
+with ThreadPoolExecutor(max_workers=7) as executor:
+		result=[executor.submit(reproject_point,_i,_j)
+			for _i in _x_points
+			for _j in _y_points]
+		for fut in as_completed(result):
+			pbar.update(1)
+
+for uv in tqdm(result):
+	if uv.result() is None:
+		print("data error")
+		continue
+	if len(uv.result().shape)<2:
+		print("data error")
+		continue
+	depth_reference=np.append(depth_reference,uv.result(),axis=0)
+	#TODO rewrite reproject
 depth_reference=depth_reference[1:]
 depth_reference=depth_reference[depth_reference[:,0]>0]
 depth_reference=depth_reference[depth_reference[:,0]<img_w]
@@ -116,7 +136,7 @@ error=ax[2].scatter(depth_reference[:,0],depth_reference[:,1],c="white")
 for _i in tqdm(range(depth_reference.shape[0])):
 	_cov=depth_reference[_i,[7,8,10,11]].reshape(2,2)
 	_mean=depth_reference[_i,:2]
-	cov_ellipse(_cov, _mean, ax[2], n_std=10,alpha=0.5, facecolor="red",label="20σ")
+	cov_ellipse(_cov, _mean, ax[2], n_std=3,alpha=0.5, facecolor="red",label="20σ")
 for _j in range(3):
 	ax[_j].invert_yaxis()
 	ax[_j].axis("scaled")

@@ -22,7 +22,7 @@ import shutil
 
 
 #image list
-path='LC3D/img/'
+path='LC3D/scenario02/'
 images=[i for i in os.listdir(path) if i.endswith("jpg")]
 try:
     os.mkdir(path+"METASHAPE-REPROJECT")

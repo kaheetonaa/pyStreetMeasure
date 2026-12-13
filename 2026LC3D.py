@@ -5,11 +5,11 @@ import pandas as pd
 from tqdm import tqdm
 #mde_list=pd.DataFrame(pd.read_csv("LC3D/img/split-MDE.csv"))
 
-metadata=pd.DataFrame(pd.read_csv("LC3D/img/metadata.csv"))
-path="LC3D/"
+path="LC3D/scenario02/"
+metadata=pd.DataFrame(pd.read_csv(path+"/metadata.csv"))
 #-----RUN MDE-----------------------------------------------
 def run_mde():
-	subprocess.run(["python","00_da_v2.py","--path","LC3D/img","--mde_list_name","split-MDE.csv","--device","cpu","--model","LC3D/img/depth_anything_v2_vitl.pth","--encoder","vitl","--resize","0.1"])
+	subprocess.run(["python","00_da_v2.py","--path","LC3D/scenario02","--mde_list_name","split-MDE.csv","--device","cpu","--model","LC3D/depth_anything_v2_vitl.pth","--encoder","vitl","--resize","0.1"])
 
 #run_mde()
 
@@ -23,8 +23,8 @@ def reproject_photogrammetry():
 		#img=Image.open(path+"/img/MDE/"+str(metadata["filename"][_id])) #Open image
 		#img.show()
 		subprocess.run(["python","00_rasterio_reproject_to_camera.py",
-				"--dem",path+"/dem.tif",
-				"--ortho",path+"/orthophoto.tif",
+				"--dem",path+"/DEM/odm_dem/dsm.tif",
+				"--ortho",path+"/DEM/odm_orthophoto/odm_orthophoto.tif",
 				"--lat",str(metadata["lat"][_id]),
 				"--lon",str(metadata["lng"][_id]),
 				"--omega",str(metadata["roll"][_id]),
@@ -45,6 +45,5 @@ def reproject_photogrammetry():
 				"--sig_phi",str(metadata["std_ang"][_id]),
 				"--sig_kappa",str(metadata["std_ang"][_id]),
 				"--sample_size",str(5),
-				"--output",path+"img/METASHAPE-REPROJECT/"+metadata["filename"][_id]])
+				"--output",path+"/METASHAPE-REPROJECT/"+metadata["filename"][_id]])
 reproject_photogrammetry()
-#TODO count time, progress bar
