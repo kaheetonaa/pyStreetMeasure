@@ -5,15 +5,15 @@ import cv2
 import matplotlib.pyplot as plt
 import pandas as pd
 from tqdm import tqdm
+from lib.photogrammetry_world_to_cam import *
 from scipy.stats import pearsonr,kendalltau
 #------Step 1- import MDE and Photogrammetry reprojection-----
 path="LC3D/scenario02/"
-photogrammetry=np.load(path+"/METASHAPE-REPROJECT/DJI_20260730112948_0079.jpg.npy")
-mde=np.load(path+"/MDE_INFER/vitlDJI_20260730112948_0079.jpg.npy") #[5460,8192]
+photogrammetry=np.load(path+"/METASHAPE-REPROJECT/DJI_20260730113649_0129.jpg.npy")
+mde=np.load(path+"/MDE_INFER/vitlDJI_20260730113649_0129.jpg.npy") #[5460,8192]
 mde=cv2.resize(mde,(8192,5460),interpolation=cv2.INTER_CUBIC)
 SAMPLE_SIZE=30
 print(photogrammetry.shape)
-print(mde.shape)
 
 #------Step 1B -normalize photogrammetric data
 photogrammetry[:,2]=(photogrammetry[:,2]-photogrammetry[:,2].min())/(photogrammetry[:,2].max()-photogrammetry[:,2].min())
@@ -24,7 +24,7 @@ sample=[] #u,v,real_z,depth
 for _index in tqdm(range(photogrammetry.shape[0])):#(photogrammetry.shape[0])):
 	rng = np.random.default_rng()
 	_mean=photogrammetry[_index,:2]
-	_cov=photogrammetry[_index,[6,7,9,10]].reshape(2,2)
+	_cov=photogrammetry[_index,[7,8,10,11]].reshape(2,2)
 	_xy = np.unique(rng.multivariate_normal(_mean, _cov, size=SAMPLE_SIZE).astype(int),axis=0)
 	_xy = _xy[_xy[:,0]>0]
 	_xy=_xy[_xy[:,0]<8192]
@@ -48,20 +48,20 @@ plt.colorbar(label='Density')
 plt.title('Correlation between Photogrammetric Depth and MDE inference Depth')
 plt.ylabel('Photogrammetric Depth')
 plt.xlabel('MDE Inference Depth')
-plt.show()
+plt.savefig(path+"/COMPARISON/DJI_20260730113649_0129.jpg")
 #--TEMPORARY---RE-EXPORT--------------
-#TODO update 00_rasterio...
-#def export_depth(depth_reference,output):
-#	fig, ax = plt.subplots(3,figsize=(8.27, 11.69))
-#	depth=ax[0].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,2],cmap="Greys")
-#	cbar = fig.colorbar(depth)
-#	rgb=ax[1].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,3:6])
-#	error=ax[2].scatter(depth_reference[:,0],depth_reference[:,1],c="white")
-#	for _i in tqdm(range(depth_reference.shape[0])):
-#		_cov=depth_reference[_i,[6,7,9,10]].reshape(2,2)
-#		_mean=depth_reference[_i,:2]
-#		cov_ellipse(_cov, _mean, ax[2], n_std=3,alpha=0.5, facecolor="red",label="20σ")
-#	for _j in range(3):
-#		ax[_j].invert_yaxis()
-#		ax[_j].axis("scaled")
-#	plt.savefig(output+"-preview.pdf")
+def export_depth(depth_reference):#,output):
+	fig, ax = plt.subplots(3,figsize=(8.27, 11.69))
+	depth=ax[0].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,2],cmap="Greys")
+	cbar = fig.colorbar(depth)
+	rgb=ax[1].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,3:6])
+	error=ax[2].scatter(depth_reference[:,0],depth_reference[:,1],c="white")
+	for _i in tqdm(range(depth_reference.shape[0])):
+		_cov=depth_reference[_i,[7,8]],depth_reference[_i,[10,11]]
+		_mean=depth_reference[_i,:2]
+		cov_ellipse(_cov, _mean, ax[2], n_std=3,alpha=0.5, facecolor="red",label="10σ")
+	for _j in range(3):
+		ax[_j].invert_yaxis()
+		ax[_j].axis("scaled")
+	plt.show()
+export_depth(photogrammetry)

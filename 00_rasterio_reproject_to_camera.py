@@ -97,7 +97,7 @@ def reproject_point(_x,_y):
 			Q=substitute_variable(Q_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
 			MU=substitute_variable(MU_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
 			COV=substitute_variable(COV_sym,o,p,k,l,m,n,x,y,z,t,u,v,a,b,c,d,e,f,omega,phi,kappa,P,T)
-			uv=np.r_[MU.reshape(-1),dataset_ortho[:,_row,_col].T/256,COV.reshape(-1)].reshape(1,-1)#x,y,z,r,g,b,cov_00,cov_01,cov_02,cov_10,cov_11,cov_12,cov_20,cov_21,cov_22
+			uv=np.r_[MU.reshape(-1),dataset_ortho[:,_row,_col].T/256,COV.reshape(-1)].reshape(1,-1)#x,y,z,r,g,b,alpha,cov_00,cov_01,cov_02,cov_10,cov_11,cov_12,cov_20,cov_21,cov_22
 			return uv
 
 _x_points=np.arange(T[0,0].nominal_value-125,T[0,0].nominal_value+125,args.sample_size).tolist()
