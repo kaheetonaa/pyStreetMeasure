@@ -45,7 +45,6 @@ parser.add_argument("--sig_z_cam",help="std devs of camera z position",type=floa
 parser.add_argument("--sig_x_point",help="std devs of 3D point position",type=float,default=0)
 parser.add_argument("--sig_y_point",help="std devs of 3D point position",type=float,default=0)
 parser.add_argument("--sig_z_point",help="std devs of 3D point position",type=float,default=0)
-#TODO add algorithm to calculate from relative height of camera pose
 args = parser.parse_args()
 
 #----------------------------------------------------

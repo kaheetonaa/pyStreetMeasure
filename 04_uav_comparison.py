@@ -7,13 +7,26 @@ import pandas as pd
 from tqdm import tqdm
 from lib.photogrammetry_world_to_cam import *
 from scipy.stats import pearsonr,kendalltau
+
+#------Step 0
+
+parser=argparse.ArgumentParser(
+                    prog='comparing photogrammetric depth with MDE depth',
+                    description='this piece of code would compare photogrammetric depth with MDE depth.',
+                    add_help=True)
+parser.add_argument("--photogrammetry",help="Reprojected photogrammetric data in npy format",type=str,default=0,required=True)
+parser.add_argument("--mde",help="MDE depth data in npy format",type=str,default=0,required=True)
+parser.add_argument("--w",help="Image width in pixel",type=int,default=0,required=True)
+parser.add_argument("--h",help="Image height in pixel",type=int,default=0,required=True)
+parser.add_argument("--output",help="output npy path",type=str,required=True)
+args = parser.parse_args()
+
 #------Step 1- import MDE and Photogrammetry reprojection-----
-path="LC3D/scenario02/"
-photogrammetry=np.load(path+"/METASHAPE-REPROJECT/DJI_20260730113649_0129.jpg.npy")
-mde=np.load(path+"/MDE_INFER/vitlDJI_20260730113649_0129.jpg.npy") #[5460,8192]
-mde=cv2.resize(mde,(8192,5460),interpolation=cv2.INTER_CUBIC)
+photogrammetry=np.load(args.photogrammetry)
+mde=np.load(args.mde)
+mde=cv2.resize(mde,(args.w,args.h),interpolation=cv2.INTER_CUBIC)
 SAMPLE_SIZE=30
-print(photogrammetry.shape)
+
 
 #------Step 1B -normalize photogrammetric data
 photogrammetry[:,2]=(photogrammetry[:,2]-photogrammetry[:,2].min())/(photogrammetry[:,2].max()-photogrammetry[:,2].min())
@@ -37,31 +50,35 @@ for _index in tqdm(range(photogrammetry.shape[0])):#(photogrammetry.shape[0])):
 
 sample=pd.DataFrame(sample,columns=["u","v","photogrammetric depth","MDE infer depth"])
 print(sample)
-pear_corr = pearsonr(sample["photogrammetric depth"],sample["MDE infer depth"])
-tau=kendalltau(sample["photogrammetric depth"],sample["MDE infer depth"])
-print('Pearsons correlation: ', pear_corr.statistic)
-print('Kendall Tau: ', tau.statistic)
-#plt.scatter(sample["photogrammetric depth"],sample["MDE infer depth"])
+
+#------Step 3- analysis
+pear_corr = pearsonr(sample["photogrammetric depth"],sample["MDE infer depth"]).statistic
+tau=kendalltau(sample["photogrammetric depth"],sample["MDE infer depth"]).statistic
+np.save(args.output,np.array([pear_corr,tau]))
+
+
+#------Step 4- plot
 heatmap, xedges, yedges = np.histogram2d(sample["MDE infer depth"],sample["photogrammetric depth"], bins=50)
 plt.imshow(heatmap.T, origin='lower', cmap='viridis', aspect='auto')
 plt.colorbar(label='Density')
 plt.title('Correlation between Photogrammetric Depth and MDE inference Depth')
 plt.ylabel('Photogrammetric Depth')
 plt.xlabel('MDE Inference Depth')
-plt.savefig(path+"/COMPARISON/DJI_20260730113649_0129.jpg")
+plt.savefig(args.output)
+
 #--TEMPORARY---RE-EXPORT--------------
-def export_depth(depth_reference):#,output):
-	fig, ax = plt.subplots(3,figsize=(8.27, 11.69))
-	depth=ax[0].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,2],cmap="Greys")
-	cbar = fig.colorbar(depth)
-	rgb=ax[1].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,3:6])
-	error=ax[2].scatter(depth_reference[:,0],depth_reference[:,1],c="white")
-	for _i in tqdm(range(depth_reference.shape[0])):
-		_cov=depth_reference[_i,[7,8]],depth_reference[_i,[10,11]]
-		_mean=depth_reference[_i,:2]
-		cov_ellipse(_cov, _mean, ax[2], n_std=3,alpha=0.5, facecolor="red",label="10σ")
-	for _j in range(3):
-		ax[_j].invert_yaxis()
-		ax[_j].axis("scaled")
-	plt.show()
-export_depth(photogrammetry)
+#def export_depth(depth_reference):#,output):
+#	fig, ax = plt.subplots(3,figsize=(8.27, 11.69))
+#	depth=ax[0].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,2],cmap="Greys")
+#	cbar = fig.colorbar(depth)
+#	rgb=ax[1].scatter(depth_reference[:,0],depth_reference[:,1],c=depth_reference[:,3:6])
+#	error=ax[2].scatter(depth_reference[:,0],depth_reference[:,1],c="white")
+#	for _i in tqdm(range(depth_reference.shape[0])):
+#		_cov=depth_reference[_i,[7,8]],depth_reference[_i,[10,11]]
+#		_mean=depth_reference[_i,:2]
+#		cov_ellipse(_cov, _mean, ax[2], n_std=3,alpha=0.5, facecolor="red",label="10σ")
+#	for _j in range(3):
+#		ax[_j].invert_yaxis()
+#		ax[_j].axis("scaled")
+#	plt.show()
+#export_depth(photogrammetry)
