@@ -54,28 +54,44 @@ def reproject_photogrammetry():
 def mde_photogrammetry_comparison():
 	for _id in tqdm(range(len(metadata["filename"]))):
 		subprocess.run(["python","04_uav_comparison.py",
+				"--rgb",path+"/MDE/"+metadata["filename"][_id],
 				"--photogrammetry",path+"/METASHAPE-REPROJECT/"+metadata["filename"][_id]+".npy",
 				"--mde",path+"/MDE_INFER/vitl"+metadata["filename"][_id]+".npy",
 				"--w",str(metadata["w"][_id]),
 				"--h",str(metadata["h"][_id]),
 				"--output",path+"/COMPARISON/"+metadata["filename"][_id],])
 
-#mde_photogrammetry_comparison()
+mde_photogrammetry_comparison()
 
 #-----STATS REPORT-------------------------------
 def stat_report():
 	_report=[]
 	for _id in tqdm(range(len(metadata["filename"]))):
-		_stat=[metadata["filename"][_id]]
-		_stat+=np.load(path+"/COMPARISON/"+metadata["filename"][_id]+".npy").tolist()
+		_stat=np.load(path+"/COMPARISON/"+metadata["filename"][_id]+".npy").tolist()
 		_report=_report+[_stat]
-	_report=pd.DataFrame(_report,columns=["filename","pearson_corr","kendall_tau"])
+	_report=pd.DataFrame(_report,columns=["filename","pearson_corr","kendall_tau","shannon","PC2/PC1"])
 	_report.to_csv(path+"report.csv")
-	fig,axs=plt.subplots(2)
-	axs[0].hist(_report["pearson_corr"])
-	axs[0].set_title("Pearson correlation")
-	axs[1].hist(_report["kendall_tau"])
-	axs[1].set_title("Kendall correlation")
+	fig,axs=plt.subplots(2,2)
+	axs[0,0].hist(_report["pearson_corr"].astype(float))
+	axs[0,0].set_title("Pearson correlation")
+	mean=np.mean(_report["pearson_corr"].astype(float))
+	variance=np.var(_report["pearson_corr"].astype(float))
+	axs[0,0].axvline(mean, color="red", linestyle="--",label=f"Mean: {mean:.2f} | Variance: {variance:.2f}")
+	axs[0,0].legend()
+	axs[0,1].hist(_report["kendall_tau"].astype(float))
+	axs[0,1].set_title("Kendall correlation")
+	mean=np.mean(_report["kendall_tau"].astype(float))
+	variance=np.var(_report["kendall_tau"].astype(float))
+	axs[0,1].axvline(mean, color="red", linestyle="--",label=f"Mean: {mean:.2f} | Variance: {variance:.2f}")
+	axs[0,1].legend()
+	axs[1,0].scatter(_report["shannon"].astype(float),_report["PC2/PC1"].astype(float))
+	axs[1,0].set_xlabel("Shannon entropy")
+	axs[1,0].set_ylabel("PC2/PC1")
+	axs[1,0].set_title("Correlation between \n PC2/PC1 ratio \n and Shannon entropy")
 	fig.tight_layout()
-	plt.savefig(path+"report.jpg")
+	fig.set_figwidth(10)
+	fig.set_figheight(10)
+	plt.savefig(path+"report.jpg",dpi=300)
+	
+	
 stat_report()

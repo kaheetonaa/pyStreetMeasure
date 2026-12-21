@@ -6,8 +6,10 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from tqdm import tqdm
 from lib.photogrammetry_world_to_cam import *
+from lib.statistic import *
 from scipy.stats import pearsonr,kendalltau
-
+from skimage.measure import shannon_entropy
+from sklearn.decomposition import PCA
 #------Step 0
 
 parser=argparse.ArgumentParser(
@@ -16,12 +18,14 @@ parser=argparse.ArgumentParser(
                     add_help=True)
 parser.add_argument("--photogrammetry",help="Reprojected photogrammetric data in npy format",type=str,default=0,required=True)
 parser.add_argument("--mde",help="MDE depth data in npy format",type=str,default=0,required=True)
+parser.add_argument("--rgb",help="RGB image",type=str,default=0,required=True)
 parser.add_argument("--w",help="Image width in pixel",type=int,default=0,required=True)
 parser.add_argument("--h",help="Image height in pixel",type=int,default=0,required=True)
 parser.add_argument("--output",help="output npy path",type=str,required=True)
 args = parser.parse_args()
 
 #------Step 1- import MDE and Photogrammetry reprojection-----
+rgb = cv2.imread(args.rgb,cv2.IMREAD_GRAYSCALE)
 photogrammetry=np.load(args.photogrammetry)
 mde=np.load(args.mde)
 mde=cv2.resize(mde,(args.w,args.h),interpolation=cv2.INTER_CUBIC)
@@ -49,12 +53,13 @@ for _index in tqdm(range(photogrammetry.shape[0])):#(photogrammetry.shape[0])):
 	sample.append(_s)
 
 sample=pd.DataFrame(sample,columns=["u","v","photogrammetric depth","MDE infer depth"])
-print(sample)
 
 #------Step 3- analysis
 pear_corr = pearsonr(sample["photogrammetric depth"],sample["MDE infer depth"]).statistic
 tau=kendalltau(sample["photogrammetric depth"],sample["MDE infer depth"]).statistic
-np.save(args.output,np.array([pear_corr,tau]))
+shannon=shannon_entropy(rgb)
+pca=PCA_analysis(sample["MDE infer depth"],sample["photogrammetric depth"])
+np.save(args.output,np.array([args.rgb,pear_corr,tau,shannon,pca]))
 
 
 #------Step 4- plot

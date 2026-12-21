@@ -11,3 +11,9 @@
 [submodule "DAP"]
 	path = DAP
 	url = https://github.com/Insta360-Research-Team/DAP.git
+[submodule "uncalibrated_stereo_rectification"]
+	path = uncalibrated_stereo_rectification
+	url = https://github.com/xmba15/uncalibrated_stereo_rectification.git
+[submodule "RAFT-Stereo"]
+	path = RAFT-Stereo
+	url = https://github.com/princeton-vl/RAFT-Stereo.git
