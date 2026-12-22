@@ -61,7 +61,7 @@ def mde_photogrammetry_comparison():
 				"--h",str(metadata["h"][_id]),
 				"--output",path+"/COMPARISON/"+metadata["filename"][_id],])
 
-mde_photogrammetry_comparison()
+#mde_photogrammetry_comparison()
 
 #-----STATS REPORT-------------------------------
 def stat_report():
@@ -84,10 +84,16 @@ def stat_report():
 	variance=np.var(_report["kendall_tau"].astype(float))
 	axs[0,1].axvline(mean, color="red", linestyle="--",label=f"Mean: {mean:.2f} | Variance: {variance:.2f}")
 	axs[0,1].legend()
-	axs[1,0].scatter(_report["shannon"].astype(float),_report["PC2/PC1"].astype(float))
-	axs[1,0].set_xlabel("Shannon entropy")
-	axs[1,0].set_ylabel("PC2/PC1")
-	axs[1,0].set_title("Correlation between \n PC2/PC1 ratio \n and Shannon entropy")
+	axs[1,0].hist(_report["PC2/PC1"].astype(float))
+	axs[1,0].set_title("PC2/PC1 distribution")
+	mean=np.mean(_report["PC2/PC1"].astype(float))
+	variance=np.var(_report["PC2/PC1"].astype(float))
+	axs[1,0].axvline(mean, color="red", linestyle="--",label=f"Mean: {mean:.2f} | Variance: {variance:.2f}")
+	axs[1,0].legend()
+	axs[1,1].scatter(_report["shannon"].astype(float),_report["PC2/PC1"].astype(float))
+	axs[1,1].set_xlabel("Shannon entropy")
+	axs[1,1].set_ylabel("PC2/PC1")
+	axs[1,1].set_title("Correlation between \n PC2/PC1 ratio \n and Shannon entropy")
 	fig.tight_layout()
 	fig.set_figwidth(10)
 	fig.set_figheight(10)
