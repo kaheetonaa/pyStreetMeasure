@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 
 equirect_to_perspective=True
-df=pd.DataFrame(pd.read_csv("LC3D/mapillary_01.csv"))
+df=pd.DataFrame(pd.read_csv("LC3D/mapillary_3.csv"))
 path="LC3D/mapillary/"
 subprocess.run(["mkdir",path])
 pre_url="https://graph.mapillary.com/"
