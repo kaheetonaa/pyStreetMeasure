@@ -5,11 +5,28 @@ import subprocess
 import json,urllib.request,requests
 from exif import Image
 from Equirec2Perspec import Equirec2Perspec as E2P
+from lib.photogrammetry_world_to_cam import *
 import cv2
 import numpy as np
 
+offset_dist_limit=10
+
 equirect_to_perspective=True
 df=pd.DataFrame(pd.read_csv("LC3D/mapillary_3.csv"))
+_coord=[]
+offset=[]
+for _i in range(len(df['x'])):
+    _coord=_coord+[convert_projection((df['y'][_i],df['x'][_i]),"EPSG:4326","EPSG:32632")]
+    if(_i>0):
+        _dist=np.array([_coord[_i][0]-_coord[_i-1][0],_coord[_i][1]-_coord[_i-1][1]])
+        if (math.sqrt(_dist[0]**2+_dist[1]**2)<offset_dist_limit):
+            _kappa=np.cross(_dist,np.array([0,1]))*180/(math.sqrt(_dist[0]**2+_dist[1]**2)*math.pi)
+            offset+=[[_kappa,df['angle'][_i],df['angle'][_i]-_kappa]]
+offset=np.array(offset)
+print(offset)
+plt.hist(offset[:,2])
+plt.show()
+quit()
 path="LC3D/mapillary/"
 subprocess.run(["mkdir",path])
 angle=[45,-45,135,-135]
