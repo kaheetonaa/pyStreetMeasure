@@ -6,27 +6,31 @@ import json,urllib.request,requests
 from exif import Image
 from Equirec2Perspec import Equirec2Perspec as E2P
 from lib.photogrammetry_world_to_cam import *
+from lib.statistic import remove_outliers
 import cv2
 import numpy as np
 
-offset_dist_limit=10
+offset_dist_limit=40
 
 equirect_to_perspective=True
-df=pd.DataFrame(pd.read_csv("LC3D/mapillary_3.csv"))
+df=pd.DataFrame(pd.read_csv("LC3D/mapillary_4.csv"))
+df=df.set_index('id').sort_values(by=['id']).reset_index()
 _coord=[]
 offset=[]
 for _i in range(len(df['x'])):
-    _coord=_coord+[convert_projection((df['y'][_i],df['x'][_i]),"EPSG:4326","EPSG:32632")]
+    _coord=_coord+[convert_projection((df['y'][_i],df['x'][_i]),"EPSG:4326","EPSG:32648")]
     if(_i>0):
-        _dist=np.array([_coord[_i][0]-_coord[_i-1][0],_coord[_i][1]-_coord[_i-1][1]])
+        _dist=[_coord[_i][0]-_coord[_i-1][0],_coord[_i][1]-_coord[_i-1][1]]
         if (math.sqrt(_dist[0]**2+_dist[1]**2)<offset_dist_limit):
-            _kappa=np.cross(_dist,np.array([0,1]))*180/(math.sqrt(_dist[0]**2+_dist[1]**2)*math.pi)
-            offset+=[[_kappa,df['angle'][_i],df['angle'][_i]-_kappa]]
+            _kappa=math.degrees(math.atan2(_dist[0],_dist[1]))
+            offset+=[[_kappa,df['angle'][_i],_kappa-df['angle'][_i],df['id'][_i],_coord[_i][0],_coord[_i][1]]]
 offset=np.array(offset)
 print(offset)
-plt.hist(offset[:,2])
+offset=remove_outliers(offset[:,2],2)
+plt.hist(offset)
 plt.show()
-quit()
+offset=np.mean(offset).astype(float)
+print(offset)
 path="LC3D/mapillary/"
 subprocess.run(["mkdir",path])
 angle=[45,-45,135,-135]
@@ -61,7 +65,7 @@ for i in tqdm(range(len(list_id))):
 					equ=np.asarray(bytearray(image_data.read()), dtype="uint8")
 					equ=cv2.imdecode(equ, cv2.IMREAD_COLOR)
 					equ=E2P.Equirectangular(equ)
-					image_data= equ.GetPerspective(90, j, 0, 1000, 1000)
+					image_data= equ.GetPerspective(90, j+offset, 0, 1000, 1000)
 				_, encoded_image = cv2.imencode('.jpg', image_data)
 				image_data=encoded_image.tobytes()
 				img_exif=Image(image_data)

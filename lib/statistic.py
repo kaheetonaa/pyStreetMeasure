@@ -1,4 +1,5 @@
 import numpy as np
+from scipy import stats
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 def absrel(predict,true):
@@ -23,3 +24,7 @@ def PCA_analysis(predict,true):
 	_pca.fit(_dataset)
 	PCn=_pca.explained_variance_
 	return PCn[1]/PCn[0]
+
+def remove_outliers(array,threshold_z):
+    z = np.abs(stats.zscore(array))
+    return array[np.where(z< threshold_z)]
